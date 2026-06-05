@@ -1,0 +1,6 @@
+{
+  "name": "Khata",
+  "description": "A zero-placeholder personal account ledger app with voice smart entry parser, local-first in Room SQLite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
