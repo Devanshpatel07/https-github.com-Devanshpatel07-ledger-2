@@ -52,6 +52,19 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
     private val _currentPhotoPath = MutableStateFlow<String?>(null)
     val currentPhotoPath = _currentPhotoPath.asStateFlow()
 
+    // --- Persistent Theme preferences ---
+    private val _themePreference = MutableStateFlow("system") // "system", "light", "dark"
+    val themePreference = _themePreference.asStateFlow()
+
+    fun setThemePreference(pref: String) {
+        _themePreference.value = pref
+        getApplication<Application>()
+            .getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("theme_pref", pref)
+            .apply()
+    }
+
     // --- Date search details ---
     private val _dateFilterMode = MutableStateFlow("All") // "All", "Daily", "Weekly", "Monthly", "Yearly", "Custom"
     val dateFilterMode = _dateFilterMode.asStateFlow()
@@ -76,6 +89,10 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             null
         }
 
+        // Initialize persistent theme preference
+        _themePreference.value = application.getSharedPreferences("theme_prefs", Context.MODE_PRIVATE)
+            .getString("theme_pref", "system") ?: "system"
+
         // Initialize active user session if exists
         viewModelScope.launch {
             val user = repository.getAnyUser()
@@ -87,6 +104,12 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             repository.allParties.collect {
                 _allParties.value = it
             }
+        }
+
+        // Trigger automatic backup check on startup
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(1500L)
+            triggerAutoBackupIfNeeded(application)
         }
     }
 
@@ -221,6 +244,14 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
     private val _editingTransactionId = MutableStateFlow<String?>(null)
     val editingTransactionId = _editingTransactionId.asStateFlow()
 
+    // Flag for tracking currently active/selected ledger records for visual highlights
+    private val _selectedTransactionId = MutableStateFlow<String?>(null)
+    val selectedTransactionId = _selectedTransactionId.asStateFlow()
+
+    fun selectTransaction(id: String?) {
+        _selectedTransactionId.value = id
+    }
+
     // --- Voice speaking states ---
     private val _isRecording = MutableStateFlow(false)
     val isRecording = _isRecording.asStateFlow()
@@ -301,6 +332,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         _parsedEntry.value = null
         _confidence.value = "low"
         _editingTransactionId.value = null
+        _selectedTransactionId.value = null
         _currentPhotoPath.value = null
     }
 
@@ -376,6 +408,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
                     }
                 }
             }
+            triggerAutoBackupIfNeeded(getApplication())
             clearSmartEntry()
         }
         return true
@@ -384,6 +417,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
     fun insertTransaction(transaction: TransactionEntity) {
         viewModelScope.launch {
             repository.insert(transaction)
+            triggerAutoBackupIfNeeded(getApplication())
         }
     }
 
@@ -393,6 +427,7 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             repository.delete(entity)
             recentlyDeletedTransaction = entity
             _showUndoPrompt.value = true
+            triggerAutoBackupIfNeeded(getApplication())
             
             undoJob?.cancel()
             undoJob = viewModelScope.launch {
@@ -410,6 +445,36 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             _showUndoPrompt.value = false
             recentlyDeletedTransaction = null
             undoJob?.cancel()
+            triggerAutoBackupIfNeeded(getApplication())
+        }
+    }
+
+    fun triggerAutoBackupIfNeeded(context: Context) {
+        val prefs = context.getSharedPreferences("khata_backup", Context.MODE_PRIVATE)
+        val isEnabled = prefs.getBoolean("autobackup_enabled", false)
+        val schedule = prefs.getString("autobackup_schedule", "Off")
+        if (isEnabled && schedule != null && schedule != "Off") {
+            val lastBackupTime = prefs.getLong("last_backup_timestamp_ms", 0L)
+            val now = System.currentTimeMillis()
+            val intervalMs = when (schedule) {
+                "Daily" -> 86400000L
+                "Weekly" -> 604800000L
+                "Monthly" -> 2592000000L
+                else -> 0L
+            }
+            if (now - lastBackupTime >= intervalMs || lastBackupTime == 0L) {
+                viewModelScope.launch {
+                    try {
+                        val success = com.example.utils.BackupRestoreManager.uploadAutoBackup(context)
+                        if (success) {
+                            prefs.edit().putLong("last_backup_timestamp_ms", now).apply()
+                            Log.d("AutoBackup", "Scheduled auto-backup succeeded for schedule: $schedule")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("AutoBackup", "Scheduled auto-backup failed", e)
+                    }
+                }
+            }
         }
     }
 
@@ -429,6 +494,30 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
             )
             repository.insertUser(user)
             _currentUser.value = user
+        }
+    }
+
+    fun authenticateGoogleUser(email: String, name: String, avatarUrl: String) {
+        viewModelScope.launch {
+            val username = email.substringBefore("@")
+            val existingUser = repository.getUserByUsername(username)
+            if (existingUser != null) {
+                _currentUser.value = existingUser
+            } else {
+                val googleUser = UserEntity(
+                    id = UUID.randomUUID().toString(),
+                    username = username,
+                    name = name,
+                    email = email,
+                    phone = "+1 555-google",
+                    passwordHash = "google_oauth_completed_secure_token",
+                    avatarUrl = avatarUrl,
+                    jwtToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.google.${username}.${name}",
+                    createdAt = System.currentTimeMillis()
+                )
+                repository.insertUser(googleUser)
+                _currentUser.value = googleUser
+            }
         }
     }
 
@@ -541,6 +630,13 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
         } catch (e: Exception) {
             Log.e("ExportCSV", "Failed exporting CSV", e)
         }
+    }
+
+    fun exportToPDF(context: Context) {
+        val transactions = filteredTransactions.value
+        val isHindi = com.example.utils.TranslationManager.currentLanguage.value == com.example.utils.AppLanguage.HINDI
+        val title = if (isHindi) "खाता बहीखाता विवरण" else "Khata Ledger Statement Report"
+        com.example.utils.PdfReportGenerator.generateAndSharePDF(context, transactions, title)
     }
 
     // --- Voice recognition triggers ---

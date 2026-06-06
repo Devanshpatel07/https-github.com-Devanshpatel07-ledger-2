@@ -52,9 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.NetPositionCard
 import com.example.ui.components.TransactionRow
+import com.example.ui.theme.AppTextDark
 import com.example.ui.theme.AvatarBg
 import com.example.ui.theme.BorderColor
 import com.example.ui.theme.CreditGreen
+import com.example.ui.theme.DebitRed
 import com.example.ui.theme.DeepPurpleText
 import com.example.ui.theme.ItemBg
 import com.example.ui.theme.NavBg
@@ -64,6 +66,10 @@ import com.example.ui.viewmodel.TransactionViewModel
 import com.example.utils.Formatters
 import com.example.utils.AppLanguage
 import com.example.utils.TranslationManager
+import com.example.utils.translate
+import com.example.db.TransactionEntity
+import java.util.Calendar
+import androidx.compose.ui.graphics.nativeCanvas
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +88,8 @@ fun DashboardScreen(
     val metrics by viewModel.dashboardMetrics.collectAsState()
     val currentLanguage by TranslationManager.currentLanguage.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
+    val selectedTransactionId by viewModel.selectedTransactionId.collectAsState()
+    val editingTransactionId by viewModel.editingTransactionId.collectAsState()
     
     val recentTransactions = allTransactions.take(5)
 
@@ -114,7 +122,7 @@ fun DashboardScreen(
                             text = "Khata",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 22.sp,
-                            color = Color(0xFF1D1B20),
+                            color = AppTextDark,
                             letterSpacing = (-0.5).sp
                         )
                     }
@@ -133,7 +141,7 @@ fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search & Filter Transactions",
-                            tint = Color(0xFF49454F),
+                            tint = AppTextDark.copy(alpha = 0.8f),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -188,7 +196,7 @@ fun DashboardScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = TranslationManager.string("smart_entry"),
+                        text = translate("smart_entry"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -241,10 +249,15 @@ fun DashboardScreen(
                     totalIn = metrics.totalIn,
                     totalOut = metrics.totalOut,
                     transactionCount = metrics.transactionCount,
-                    netPositionLabel = TranslationManager.string("net_position"),
-                    creditsLabel = TranslationManager.string("credits"),
-                    debitsLabel = TranslationManager.string("debits")
+                    netPositionLabel = translate("net_position"),
+                    creditsLabel = translate("credits"),
+                    debitsLabel = translate("debits")
                 )
+            }
+
+            // Custom Elegant spending trend weekly chart analytics
+            item {
+                WeeklyLedgerChart(allTransactions)
             }
 
             // Quick Utilities Tools Card Deck (P2P Ledger, Camera Scans, Backups)
@@ -253,7 +266,7 @@ fun DashboardScreen(
                     Text(
                         text = "UTILITIES & TOOLS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF49454F),
+                        color = AppTextDark.copy(alpha = 0.8f),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                         modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
@@ -265,7 +278,7 @@ fun DashboardScreen(
                     ) {
                         // Tool 1: Contacts Ledger Page
                         UtilityToolCard(
-                            label = TranslationManager.string("contacts"),
+                            label = translate("contacts"),
                             icon = Icons.Default.Contacts,
                             color = Purple40,
                             onClick = onNavigateToContacts,
@@ -274,7 +287,7 @@ fun DashboardScreen(
 
                         // Tool 2: PhotoScan Scan Receipt
                         UtilityToolCard(
-                            label = TranslationManager.string("scan_bill"),
+                            label = translate("scan_bill"),
                             icon = Icons.Default.CameraAlt,
                             color = Color(0xFFE040FB),
                             onClick = onNavigateToPhotoScan,
@@ -283,7 +296,7 @@ fun DashboardScreen(
 
                         // Tool 3: Google Drive backup settings
                         UtilityToolCard(
-                            label = TranslationManager.string("google_drive_backup"),
+                            label = translate("google_drive_backup"),
                             icon = Icons.Default.CloudUpload,
                             color = CreditGreen,
                             onClick = onNavigateToBackup,
@@ -297,9 +310,9 @@ fun DashboardScreen(
             item {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = TranslationManager.string("top_spending"),
+                        text = translate("top_spending"),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF49454F),
+                        color = AppTextDark.copy(alpha = 0.8f),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                         modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
@@ -320,7 +333,7 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = "No recorded transactions for this month.",
-                                    color = Color(0xFF49454F).copy(alpha = 0.8f),
+                                    color = AppTextDark.copy(alpha = 0.6f),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -359,7 +372,7 @@ fun DashboardScreen(
                                             text = categorySpend.category.displayName,
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 13.sp,
-                                            color = Color(0xFF49454F)
+                                            color = AppTextDark.copy(alpha = 0.7f)
                                         )
                                         
                                         Spacer(modifier = Modifier.height(2.dp))
@@ -369,7 +382,7 @@ fun DashboardScreen(
                                             text = Formatters.formatCurrency(categorySpend.amount),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
-                                            color = Color(0xFF1D1B20)
+                                            color = AppTextDark
                                         )
                                     }
                                 }
@@ -387,9 +400,9 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = TranslationManager.string("recent"),
+                        text = translate("recent"),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF49454F),
+                        color = AppTextDark.copy(alpha = 0.8f),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
                         modifier = Modifier.padding(start = 4.dp)
@@ -397,7 +410,7 @@ fun DashboardScreen(
                     if (recentTransactions.isNotEmpty()) {
                         TextButton(onClick = onNavigateToAll) {
                             Text(
-                                text = TranslationManager.string("see_all"),
+                                text = translate("see_all"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = Purple40
@@ -423,16 +436,16 @@ fun DashboardScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = TranslationManager.string("empty_ledger"),
+                                 Text(
+                                    text = translate("empty_ledger"),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = Color(0xFF1D1B20)
+                                    color = AppTextDark
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = TranslationManager.string("empty_ledger_sub"),
-                                    color = Color(0xFF49454F),
+                                    text = translate("empty_ledger_sub"),
+                                    color = AppTextDark.copy(alpha = 0.7f),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -444,9 +457,14 @@ fun DashboardScreen(
                 }
             } else {
                 items(recentTransactions) { tx ->
+                    val isHighlighted = tx.id == selectedTransactionId || tx.id == editingTransactionId
                     TransactionRow(
                         transaction = tx,
-                        onClick = { onNavigateToDetail(tx.id) }
+                        onClick = {
+                            viewModel.selectTransaction(tx.id)
+                            onNavigateToDetail(tx.id)
+                        },
+                        isHighlighted = isHighlighted
                     )
                 }
             }
@@ -505,6 +523,169 @@ fun UtilityToolCard(
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
+        }
+    }
+}
+
+@Composable
+fun WeeklyLedgerChart(
+    transactions: List<TransactionEntity>,
+    modifier: Modifier = Modifier
+) {
+    val currentLang by TranslationManager.currentLanguage.collectAsState()
+    val chartTitle = TranslationManager.string("chart_title", currentLang)
+    val expensesLabel = TranslationManager.string("expenses", currentLang)
+    val incomeLabel = TranslationManager.string("income", currentLang)
+
+    // Calculate the past 7 days relative coordinates
+    val daysData = (0..6).map { daysAgo ->
+        val cal = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -daysAgo)
+        }
+        val year = cal.get(Calendar.YEAR)
+        val dayOfYear = cal.get(Calendar.DAY_OF_YEAR)
+        
+        // Sum values for this day
+        var debitSum = 0.0
+        var creditSum = 0.0
+        for (tx in transactions) {
+            val txCal = Calendar.getInstance().apply { timeInMillis = tx.timestamp }
+            if (txCal.get(Calendar.YEAR) == year && txCal.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
+                if (tx.type == "debit") debitSum += tx.amount else creditSum += tx.amount
+            }
+        }
+        
+        val label = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> "Su"
+            Calendar.MONDAY -> "Mo"
+            Calendar.TUESDAY -> "Tu"
+            Calendar.WEDNESDAY -> "We"
+            Calendar.THURSDAY -> "Th"
+            Calendar.FRIDAY -> "Fr"
+            Calendar.SATURDAY -> "Sa"
+            else -> ""
+        }
+        Triple(label, debitSum, creditSum)
+    }.reversed() // chronological order
+
+    val maxAmount = daysData.flatMap { listOf(it.second, it.third) }.maxOrNull()?.coerceAtLeast(100.0) ?: 100.0
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = ItemBg),
+        border = BorderStroke(1.dp, BorderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = chartTitle,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTextDark.copy(alpha = 0.8f),
+                    letterSpacing = 1.2.sp
+                )
+                
+                // Mini chart legend
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(CreditGreen))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = incomeLabel, fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE53935)))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = expensesLabel, fontSize = 9.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Dynamic Theme colors extracted for Canvas DrawScope context
+            val barCreditColor = CreditGreen
+            val barDebitColor = DebitRed
+
+            // Canvas Drawing
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(130.dp)
+            ) {
+                val width = size.width
+                val height = size.height
+                val usableHeight = height - 25f // leave room for labels
+                val colWidth = width / 7f
+                
+                // Draw horizontal line markers
+                drawLine(
+                    color = Color.LightGray.copy(alpha = 0.3f),
+                    start = androidx.compose.ui.geometry.Offset(0f, usableHeight * 0.5f),
+                    end = androidx.compose.ui.geometry.Offset(width, usableHeight * 0.5f),
+                    strokeWidth = 1f
+                )
+                drawLine(
+                    color = Color.LightGray.copy(alpha = 0.3f),
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(width, 0f),
+                    strokeWidth = 1f
+                )
+
+                // Render each of the 7 days dual bars
+                daysData.forEachIndexed { idx, (dayLabel, debitAmt, creditAmt) ->
+                    val xCenter = (idx * colWidth) + (colWidth / 2f)
+                    
+                    val debitBarHeight = (debitAmt / maxAmount * usableHeight).toFloat()
+                    val creditBarHeight = (creditAmt / maxAmount * usableHeight).toFloat()
+                    
+                    val barWidth = 14f
+                    val spacing = 3f
+
+                    // Green Bar (Credit)
+                    if (creditBarHeight > 0f) {
+                        drawRoundRect(
+                            color = barCreditColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(xCenter - barWidth - spacing, usableHeight - creditBarHeight),
+                            size = androidx.compose.ui.geometry.Size(barWidth, creditBarHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f, 8f)
+                        )
+                    }
+
+                    // Red Bar (Debit)
+                    if (debitBarHeight > 0f) {
+                        drawRoundRect(
+                            color = barDebitColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(xCenter + spacing, usableHeight - debitBarHeight),
+                            size = androidx.compose.ui.geometry.Size(barWidth, debitBarHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f, 8f)
+                        )
+                    }
+
+                    // Bottom Day Label Indicator using Native Canvas text rendering
+                    drawContext.canvas.nativeCanvas.drawText(
+                        dayLabel,
+                        xCenter - 10f,
+                        height - 4f,
+                        android.graphics.Paint().apply {
+                            color = android.graphics.Color.GRAY
+                            textSize = 30f // approx 11sp
+                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                            isAntiAlias = true
+                        }
+                    )
+                }
+            }
         }
     }
 }

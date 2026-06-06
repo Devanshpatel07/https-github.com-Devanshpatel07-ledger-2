@@ -2,6 +2,9 @@ package com.example.utils
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 enum class AppLanguage(val code: String, val displayName: String, val flagEmoji: String) {
     ENGLISH("en", "English", "🇬🇧"),
@@ -87,7 +90,25 @@ object TranslationManager {
             "backup_in_progress" to "Backing up to Google Drive...",
             "restore_in_progress" to "Restoring from Google Drive...",
             "currency" to "Currency",
-            "contacts" to "Ledger Contacts"
+            "contacts" to "Ledger Contacts",
+            "profile_title" to "Profile & Settings",
+            "save_changes" to "Save Changes",
+            "avatar_title" to "Choose Avatar Profile",
+            "change_password" to "Change Security Password",
+            "sign_out" to "Secure Sign Out",
+            "pdf_report" to "Generate PDF Statement",
+            "excel_report" to "Export to Excel (CSV)",
+            "autobackup_schedule" to "Auto-Backup Schedule",
+            "schedule_off" to "Off",
+            "schedule_daily" to "Daily",
+            "schedule_weekly" to "Weekly",
+            "sync_scheme" to "Cloud Account Sync",
+            "sync_local" to "Local Sandbox (Simulated)",
+            "sync_google" to "Sign In with Google Account",
+            "device_photo" to "Upload Phone Gallery Photo",
+            "extracted_title" to "Parsed Scan Review",
+            "save_record" to "Save Extracted Record",
+            "chart_title" to "LEDGER WEEKLY GRAPH ANALYTICS"
         ),
         AppLanguage.HINDI to mapOf(
             "net_position" to "कुल स्थिति (NET)",
@@ -128,7 +149,7 @@ object TranslationManager {
             "dialog_cat_title" to "सही श्रेणी चुनें",
             "people_ledger" to "व्यक्तिगत खाता",
             "people_balance" to "संपर्कों का बहीखाता",
-            "people_empty" to "अभी तक कोई व्यक्तिगत शेष राशि नहीं मिली।",
+            "people_empty" to "अभी तक कोई व्यक्तिगत शेष राशि नहीं मिला।",
             "people_empty_sub" to "लेन-देन को वर्गीकृत करने के लिए व्यक्ति का नाम दर्ज करें।",
             "back" to "पीछे जाएं",
             "scan_bill" to "बिल फोटो स्कैन",
@@ -156,9 +177,27 @@ object TranslationManager {
             "backup_success" to "गूगल ड्राइव में बैकअप सफलतापूर्वक पूरा हुआ!",
             "restore_success" to "गूगल ड्राइव से डेटा सफलतापूर्वक रीस्टोर हो गया!",
             "backup_in_progress" to "गूगल ड्राइव में बैकअप लोड हो रहा है...",
-            "restore_in_progress" to "गूगल ड्राइव से रीस्टोर किया जा रहा है...",
+            "restore_in_progress" to "गूगल ड्राइव से रीस्टores किया जा रहा है...",
             "currency" to "मुद्रा",
-            "contacts" to "खाता संपर्क"
+            "contacts" to "खाता संपर्क",
+            "profile_title" to "प्रोफ़ाइल और सेटिंग्स",
+            "save_changes" to "बदलाव सुरक्षित करें",
+            "avatar_title" to "अवतार प्रोफ़ाइल चुनें",
+            "change_password" to "सुरक्षा पासवर्ड बदलें",
+            "sign_out" to "सुरक्षित साइन आउट",
+            "pdf_report" to "PDF विवरण डाउनलोड करें",
+            "excel_report" to "एक्सेल में निर्यात करें (CSV)",
+            "autobackup_schedule" to "स्वचालित बैकअप समय तालिका",
+            "schedule_off" to "बंद",
+            "schedule_daily" to "दैनिक",
+            "schedule_weekly" to "साप्ताहिक",
+            "sync_scheme" to "क्लाउड खाता सिंक विकल्प",
+            "sync_local" to "स्थानीय सिम्युलेटेड क्लाउड बहीखाता",
+            "sync_google" to "गूगल खाते से कनेक्ट करें (OAuth)",
+            "device_photo" to "गैलरी से रसीद फोटो अपलोड करें",
+            "extracted_title" to "स्कैन किए गए लेन-देन की समीक्षा",
+            "save_record" to "बहीखाता रिकॉर्ड सुरक्षित करें",
+            "chart_title" to "खाता हफ़्तावार ग्राफ़ विश्लेषण"
         ),
         AppLanguage.SPANISH to mapOf(
             "net_position" to "POSICIÓN NETA",
@@ -229,11 +268,35 @@ object TranslationManager {
             "backup_in_progress" to "Subiendo copia a Google Drive...",
             "restore_in_progress" to "Restaurando de Google Drive...",
             "currency" to "Moneda",
-            "contacts" to "Contactos"
+            "contacts" to "Contactos",
+            "profile_title" to "Perfil y Ajustes",
+            "save_changes" to "Guardar Cambios",
+            "avatar_title" to "Elegir Imagen de Perfil",
+            "change_password" to "Cambiar Contraseña",
+            "sign_out" to "Cerrar Sesión",
+            "pdf_report" to "Descargar Reporte PDF",
+            "excel_report" to "Exportar Excel (CSV)",
+            "autobackup_schedule" to "Horario de Copia Automática",
+            "schedule_off" to "Apagado",
+            "schedule_daily" to "Diario",
+            "schedule_weekly" to "Semanal",
+            "sync_scheme" to "Esquema de Sincronización",
+            "sync_local" to "Sandbox Local (Sincronicón Simulado)",
+            "sync_google" to "Iniciar Sesión con Google",
+            "device_photo" to "Subir de la Galería",
+            "extracted_title" to "Verificar Registro de Escaneo",
+            "save_record" to "Guardar Registro Extraído",
+            "chart_title" to "RESUMEN ANALÍTICO DE LA SEMANA"
         )
     )
 
-    fun string(key: String): String {
-        return translations[_currentLanguage.value]?.get(key) ?: translations[AppLanguage.ENGLISH]?.get(key) ?: key
+    fun string(key: String, lang: AppLanguage = _currentLanguage.value): String {
+        return translations[lang]?.get(key) ?: translations[AppLanguage.ENGLISH]?.get(key) ?: key
     }
+}
+
+@Composable
+fun translate(key: String): String {
+    val currentLang by TranslationManager.currentLanguage.collectAsState()
+    return TranslationManager.string(key, currentLang)
 }

@@ -2,48 +2,21 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Feed
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.BitmapFactory
+import java.io.File
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,7 +59,7 @@ fun TransactionDetailScreen(
                         text = "Transaction details", 
                         fontWeight = FontWeight.Bold, 
                         fontSize = 18.sp,
-                        color = Color(0xFF1D1B20)
+                        color = MaterialTheme.colorScheme.onSurface
                     ) 
                 },
                 navigationIcon = {
@@ -97,7 +70,7 @@ fun TransactionDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack, 
                             contentDescription = "Go Back",
-                            tint = Color(0xFF1D1B20)
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -115,7 +88,7 @@ fun TransactionDetailScreen(
             ) {
                 Text(
                     text = "Transaction record not found",
-                    color = Color(0xFF49454F).copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -126,24 +99,27 @@ fun TransactionDetailScreen(
         val isCredit = transaction.type.lowercase() == "credit"
         val activeColor = if (isCredit) CreditGreen else DebitRed
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 16.dp)
         ) {
-            LazyColumnForDetail(
+            // Scrollable Content
+            DetailScrollableContent(
                 transaction = transaction,
                 category = category,
                 isCredit = isCredit,
-                activeColor = activeColor
+                activeColor = activeColor,
+                modifier = Modifier.fillMaxSize()
             )
 
-            // Edit / Delete Action Buttons Row at Bottom
+            // Edit / Delete Action Buttons anchored Float at bottom
             Row(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -170,9 +146,9 @@ fun TransactionDetailScreen(
                         onNavigateToEdit()
                     },
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier
-                        .weight(2f)
+                        .weight(2.5f)
                         .height(56.dp)
                         .testTag("edit_transaction_button")
                 ) {
@@ -214,25 +190,52 @@ fun TransactionDetailScreen(
 }
 
 @Composable
-fun LazyColumnForDetail(
+fun DetailScrollableContent(
     transaction: com.example.db.TransactionEntity,
     category: TransactionCategory,
     isCredit: Boolean,
     activeColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val notes = transaction.notes
+
+    // Preloaded fields from Scan invoices
+    val invoiceNumber = parseNotesField(notes, "Invoice No")
+    val customerName = parseNotesField(notes, "Customer") ?: transaction.party
+    val productDetails = parseNotesField(notes, "Products")
+    val quantity = parseNotesField(notes, "Quantity")
+    val unitPrice = parseNotesField(notes, "Prices")
+    val gstTax = parseNotesField(notes, "GST/Tax")
+    val billDate = parseNotesField(notes, "Bill Date")
+
+    val reason = parseNotesField(notes, "Reason") ?: if (notes.contains("Invoice Scan", true)) "Business Invoice Scan" else "General Ledger Entry"
+    val paymentMethod = parseNotesField(notes, "Payment Method") ?: parseNotesField(notes, "Payment") ?: detectPaymentMethod(notes)
+
+    // filter other values to find standard raw notes summary
+    val filteredRemarks = remember(notes) {
+        val keys = listOf("Invoice No", "Customer", "Products", "Quantity", "Prices", "GST/Tax", "Bill Date", "Reason", "Payment Method", "Payment")
+        val lines = notes.lines().filter { line ->
+            val hasPrefix = keys.any { key -> line.split(":", limit = 2).firstOrNull()?.trim()?.equals(key, ignoreCase = true) == true }
+            !hasPrefix && !line.trim().equals("AI Invoice Scan", ignoreCase = true)
+        }.joinToString("\n").trim()
+        
+        if (lines.isEmpty()) "No additional remarks listed." else lines
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 16.dp),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Spacer(modifier = Modifier.height(4.dp))
+
         // Hero Card containing detailed amount info
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, Color(0xFFF3EDF7)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -271,7 +274,7 @@ fun LazyColumnForDetail(
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (isCredit) "CREDIT (INCOME)" else "DEBIT (EXPENSE)",
+                        text = if (isCredit) "CREDIT (INFLOW)" else "DEBIT (OUTFLOW)",
                         color = activeColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -281,49 +284,199 @@ fun LazyColumnForDetail(
             }
         }
 
-        // Detailed Metadata field cards
-        Column(
+        // Section header
+        Text(
+            text = "TRANSACTION INFORMATION",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+        )
+
+        // General Category and Date-Time Rows
+        InfoRowItem(
+            label = "Category",
+            value = category.displayName,
+            icon = Icons.Default.Category
+        )
+
+        val fullTimeDate = "${Formatters.formatDate(transaction.timestamp)} at ${Formatters.formatTime(transaction.timestamp)}"
+        InfoRowItem(
+            label = "Date & Time",
+            value = fullTimeDate,
+            icon = Icons.Default.CalendarMonth
+        )
+
+        // Party Row with user emoji avatar
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+            shape = RoundedCornerShape(16.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = (customerName ?: "G").take(1).uppercase(),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = "CUSTOMER / PARTY NAME",
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = customerName ?: "General Cash / Self",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+
+        // Display OCR Scanned dynamic fields block
+        if (invoiceNumber != null || productDetails != null || quantity != null || unitPrice != null || gstTax != null || billDate != null) {
             Text(
-                text = "TRANSACTION INFORMATION",
+                text = "SCANNED INVOICE EXTRACTIONS",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF49454F),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
             )
 
-            // Category Info Card
-            InfoRowItem(
-                label = "Category",
-                value = category.displayName,
-                icon = Icons.Default.Category
-            )
-
-            // Date & Time Info Card
-            val fullTimeDate = "${Formatters.formatDate(transaction.timestamp)} at ${Formatters.formatTime(transaction.timestamp)}"
-            InfoRowItem(
-                label = "Date & Time",
-                value = fullTimeDate,
-                icon = Icons.Default.CalendarMonth
-            )
-
-            // Contact / Party Name Info Card (nullable)
-            InfoRowItem(
-                label = "Contact/Party",
-                value = transaction.party ?: "None listed",
-                icon = Icons.Default.PersonOutline
-            )
-
-            // Notes Info Card
-            InfoRowItem(
-                label = "Original Raw Input (Notes)",
-                value = transaction.notes,
-                icon = Icons.Default.Feed
-            )
+            if (invoiceNumber != null) {
+                InfoRowItem(label = "Invoice Number", value = invoiceNumber, icon = Icons.Default.Receipt)
+            }
+            if (billDate != null) {
+                InfoRowItem(label = "Invoice Bill Date", value = billDate, icon = Icons.Default.CalendarToday)
+            }
+            if (productDetails != null) {
+                InfoRowItem(label = "Product/Service Details", value = productDetails, icon = Icons.Default.ShoppingCart)
+            }
+            if (quantity != null) {
+                InfoRowItem(label = "Quantity", value = quantity, icon = Icons.Default.FormatListNumbered)
+            }
+            if (unitPrice != null) {
+                val amtPriceVal = unitPrice.toDoubleOrNull()
+                val priceLabel = if (amtPriceVal != null) Formatters.formatCurrency(amtPriceVal) else unitPrice
+                InfoRowItem(label = "Unit Price", value = priceLabel, icon = Icons.Default.Sell)
+            }
+            if (gstTax != null) {
+                InfoRowItem(label = "GST / Taxes Info", value = gstTax, icon = Icons.Default.Percent)
+            }
         }
+
+        // Display standard context attributes
+        Text(
+            text = "TRANSACTION CONTEXT",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+        )
+
+        InfoRowItem(label = "Reason for Transaction", value = reason, icon = Icons.Default.HelpOutline)
+        InfoRowItem(label = "Payment Method", value = paymentMethod, icon = Icons.Default.Payment)
+
+        // Metadata references
+        Text(
+            text = "SYSTEM METADATA",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+        )
+        InfoRowItem(label = "Created By", value = transaction.createdBy ?: "Guest User", icon = Icons.Default.Create)
+        val lastUpdateStr = Formatters.formatDate(transaction.updatedAt) + " at " + Formatters.formatTime(transaction.updatedAt)
+        InfoRowItem(label = "Last Updated Date", value = lastUpdateStr, icon = Icons.Default.Update)
+        InfoRowItem(label = "Transaction ID", value = transaction.id, icon = Icons.Default.Fingerprint)
+
+        // Expandable card for Full Description / Custom notes
+        Text(
+            text = "NOTES & REMARKS",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+        )
+
+        ExpandableNotesCard(
+            label = "Transaction Full Description / Details",
+            value = notes,
+            icon = Icons.Default.Description
+        )
+
+        // original scanned file image attachments
+        if (!transaction.photoPath.isNullOrBlank()) {
+            Text(
+                text = "ATTACHED SCAN DOCUMENT",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+            )
+            val attachmentFile = remember(transaction.photoPath) { File(transaction.photoPath) }
+            if (attachmentFile.exists()) {
+                val bitmap = remember(transaction.photoPath) {
+                    try {
+                        BitmapFactory.decodeFile(transaction.photoPath)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Original Scanned Bill Attachment",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(imageVector = Icons.Default.Description, contentDescription = null, tint = activeColor, modifier = Modifier.size(48.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("PDF Bill Attachment Loaded", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(100.dp)) // Floating buffer at bottom of scroll container to offset floating action buttons
     }
 }
 
@@ -336,8 +489,8 @@ fun InfoRowItem(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ItemBg),
-        border = BorderStroke(1.dp, Color(0xFFF3EDF7)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -350,13 +503,13 @@ fun InfoRowItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(NavBg),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Purple40,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -366,7 +519,7 @@ fun InfoRowItem(
                     text = label.uppercase(),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF49454F),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     letterSpacing = 0.5.sp
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -374,9 +527,99 @@ fun InfoRowItem(
                     text = value,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = DeepPurpleText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
+    }
+}
+
+@Composable
+fun ExpandableNotesCard(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val isLongText = value.length > 150 || value.lines().size > 4
+    val displayText = if (!isLongText || expanded) value else value.lines().take(3).joinToString("\n") + "..."
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = label.uppercase(),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 0.5.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = displayText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 20.sp
+            )
+            if (isLongText) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = if (expanded) "Read Less" else "Read More",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Helper methods inside the file for parsing notes fields dynamically
+private fun parseNotesField(notes: String, key: String): String? {
+    for (line in notes.lines()) {
+        val parts = line.split(":", limit = 2)
+        if (parts.size == 2 && parts[0].trim().equals(key, ignoreCase = true)) {
+            return parts[1].trim()
+        }
+    }
+    return null
+}
+
+private fun detectPaymentMethod(notes: String): String {
+    val lower = notes.lowercase()
+    return when {
+        lower.contains("upi") || lower.contains("gpay") || lower.contains("phonepe") || lower.contains("paytm") -> "UPI Transfer"
+        lower.contains("bank") || lower.contains("neft") || lower.contains("rtgs") || lower.contains("transfer") -> "Bank Transfer"
+        lower.contains("cash") -> "Cash Payment"
+        lower.contains("card") || lower.contains("credit card") || lower.contains("debit card") -> "Card Payment"
+        else -> "Cash/UPI/Bank (General)"
     }
 }

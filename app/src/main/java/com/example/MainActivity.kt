@@ -24,6 +24,8 @@ import com.example.ui.screens.PhotoScanScreen
 import com.example.ui.screens.BackupScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ProfileScreen
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.TransactionViewModel
 
@@ -35,7 +37,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
+            val themePref by viewModel.themePreference.collectAsState()
+            MyApplicationTheme(themePref = themePref) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -148,7 +151,7 @@ class MainActivity : ComponentActivity() {
                                 onNavigateBack = {
                                     navController.popBackStack()
                                 },
-                                  onNavigateToPerson = { personName ->
+                                onNavigateToPerson = { personName ->
                                     navController.navigate("person_ledger/$personName")
                                 },
                                 onNavigateToSmartEntry = { prefilledParty ->
@@ -157,6 +160,13 @@ class MainActivity : ComponentActivity() {
                                         viewModel.updateParsedParty(prefilledParty)
                                     }
                                     navController.navigate("smart_entry")
+                                },
+                                onNavigateToPhotoScan = { prefilledParty ->
+                                    viewModel.clearSmartEntry()
+                                    if (prefilledParty.isNotEmpty()) {
+                                        viewModel.updateParsedParty(prefilledParty)
+                                    }
+                                    navController.navigate("photoscan")
                                 }
                             )
                         }

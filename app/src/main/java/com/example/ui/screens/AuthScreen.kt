@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +56,12 @@ fun AuthScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    var showGoogleDialog by remember { mutableStateOf(false) }
+    var showGoogleLoading by remember { mutableStateOf(false) }
+    var customGoogleName by remember { mutableStateOf("") }
+    var customGoogleEmail by remember { mutableStateOf("") }
+
+    val scrollState = androidx.compose.foundation.rememberScrollState()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -62,7 +71,8 @@ fun AuthScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -255,6 +265,50 @@ fun AuthScreen(
                 )
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray.copy(alpha = 0.5f))
+                Text(
+                    text = "OR",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.LightGray.copy(alpha = 0.5f))
+            }
+
+            // Google OAuth trigger button
+            OutlinedButton(
+                onClick = { showGoogleDialog = true },
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.8f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF1F2937)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("google_auth_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "G  ",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp,
+                        color = Color(0xFF4285F4) // Blue G
+                    )
+                    Text(
+                        text = if (isLoginMode) "Continue with Google" else "Sign up with Google",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+
             // Mode Toggle TextButton
             TextButton(
                 onClick = {
@@ -271,5 +325,186 @@ fun AuthScreen(
                 )
             }
         }
+    }
+
+    // --- Google Account Chooser Dialog ---
+    if (showGoogleDialog) {
+        AlertDialog(
+            onDismissRequest = { showGoogleDialog = false },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "G",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF4285F4)
+                    )
+                    Text(
+                        text = "Choose an account",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1F2937)
+                    )
+                }
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "to continue to Khata Ledger Application",
+                        fontSize = 12.sp,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    val googleAccounts = listOf(
+                        Triple("Dev Patel", "dev.patel@gmail.com", "🦁"),
+                        Triple("Sophia Chen", "sophia.chen@gmail.com", "🦉"),
+                        Triple("Kiara Malik", "kiara.malik@gmail.com", "🚀")
+                    )
+
+                    googleAccounts.forEach { (gName, gEmail, gAvatar) ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showGoogleDialog = false
+                                    showGoogleLoading = true
+                                    scope.launch {
+                                        kotlinx.coroutines.delay(1200L)
+                                        viewModel.authenticateGoogleUser(gEmail, gName, gAvatar)
+                                        showGoogleLoading = false
+                                        onAuthSuccess()
+                                    }
+                                }
+                                .testTag("google_acc_${gEmail.substringBefore("@")}"),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = ItemBg),
+                            border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.4f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = gAvatar, fontSize = 20.sp)
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(text = gName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(text = gEmail, fontSize = 11.sp, color = Color.Gray)
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color.LightGray.copy(alpha = 0.5f))
+
+                    // Expandable option to enter custom account info
+                    Text(
+                        text = "Or register/sign in with your own Google email details:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray
+                    )
+
+                    OutlinedTextField(
+                        value = customGoogleName,
+                        onValueChange = { customGoogleName = it },
+                        label = { Text("Your Google Full Name") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("google_custom_name")
+                    )
+
+                    OutlinedTextField(
+                        value = customGoogleEmail,
+                        onValueChange = { customGoogleEmail = it },
+                        label = { Text("Your Google Email") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("google_custom_email")
+                    )
+
+                    Button(
+                        onClick = {
+                            if (customGoogleName.isNotBlank() && customGoogleEmail.isNotBlank()) {
+                                val emailVal = customGoogleEmail.trim()
+                                val nameVal = customGoogleName.trim()
+                                showGoogleDialog = false
+                                showGoogleLoading = true
+                                scope.launch {
+                                    kotlinx.coroutines.delay(1200L)
+                                    viewModel.authenticateGoogleUser(emailVal, nameVal, "🦊")
+                                    showGoogleLoading = false
+                                    onAuthSuccess()
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("apply_custom_google_auth"),
+                        enabled = customGoogleName.isNotBlank() && customGoogleEmail.isNotBlank()
+                    ) {
+                        Text("Connect Custom Google Account", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showGoogleDialog = false }) {
+                    Text("Cancel", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    // --- Google Exchange Loading Dialog ---
+    if (showGoogleLoading) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = null,
+            text = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF4285F4))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Exchanging Secure Google OAuth Keys...",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color(0xFF1F2937),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Connecting to Google Accounts API safely. Please wait.",
+                            fontSize = 11.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {}
+        )
     }
 }

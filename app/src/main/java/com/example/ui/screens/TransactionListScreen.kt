@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.example.db.TransactionEntity
 import com.example.types.TransactionCategory
 import com.example.ui.components.TransactionRow
+import com.example.ui.theme.AppTextDark
 import com.example.ui.theme.BorderColor
 import com.example.ui.theme.DeepPurpleText
 import com.example.ui.theme.ItemBg
@@ -64,6 +65,8 @@ fun TransactionListScreen(
     
     val filteredTransactions by viewModel.filteredTransactions.collectAsState()
     val showUndo by viewModel.showUndoPrompt.collectAsState()
+    val selectedTransactionId by viewModel.selectedTransactionId.collectAsState()
+    val editingTransactionId by viewModel.editingTransactionId.collectAsState()
 
     var showCustomDateDialog by remember { mutableStateOf(false) }
 
@@ -78,7 +81,7 @@ fun TransactionListScreen(
                         text = "Transactions Ledger",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = Color(0xFF1D1B20)
+                        color = AppTextDark
                     )
                 },
                 navigationIcon = {
@@ -89,7 +92,7 @@ fun TransactionListScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Go Back",
-                            tint = Color(0xFF1D1B20)
+                            tint = AppTextDark
                         )
                     }
                 },
@@ -126,14 +129,14 @@ fun TransactionListScreen(
                         Text(
                             text = "Search notes or party name...",
                             fontSize = 14.sp,
-                            color = Color(0xFF49454F).copy(alpha = 0.6f)
+                            color = AppTextDark.copy(alpha = 0.6f)
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = Color(0xFF49454F),
+                            tint = AppTextDark.copy(alpha = 0.7f),
                             modifier = Modifier.size(20.dp)
                         )
                     },
@@ -143,7 +146,7 @@ fun TransactionListScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Clear Search",
-                                    tint = Color(0xFF49454F),
+                                    tint = AppTextDark.copy(alpha = 0.7f),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -156,8 +159,8 @@ fun TransactionListScreen(
                         unfocusedContainerColor = ItemBg,
                         focusedBorderColor = Purple40,
                         unfocusedBorderColor = BorderColor,
-                        focusedTextColor = Color(0xFF1D1B20),
-                        unfocusedTextColor = Color(0xFF1D1B20)
+                        focusedTextColor = AppTextDark,
+                        unfocusedTextColor = AppTextDark
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -322,7 +325,7 @@ fun TransactionListScreen(
                             Icon(
                                 imageVector = Icons.Default.Inbox,
                                 contentDescription = null,
-                                tint = Color(0xFF49454F).copy(alpha = 0.5f),
+                                tint = AppTextDark.copy(alpha = 0.5f),
                                 modifier = Modifier.size(64.dp)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -330,13 +333,13 @@ fun TransactionListScreen(
                                 text = "No matched transactions found",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = Color(0xFF1D1B20)
+                                color = AppTextDark
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Adjust your search query or filters above.",
                                 fontSize = 13.sp,
-                                color = Color(0xFF49454F)
+                                color = AppTextDark.copy(alpha = 0.7f)
                             )
                         }
                     }
@@ -360,10 +363,15 @@ fun TransactionListScreen(
                             }
 
                             items(txList, key = { it.id }) { tx ->
+                                val isHighlighted = tx.id == selectedTransactionId || tx.id == editingTransactionId
                                 SwipeDismissibleRow(
                                     transaction = tx,
                                     onDelete = { viewModel.deleteTransaction(tx) },
-                                    onClick = { onNavigateToDetail(tx.id) }
+                                    onClick = {
+                                        viewModel.selectTransaction(tx.id)
+                                        onNavigateToDetail(tx.id)
+                                    },
+                                    isHighlighted = isHighlighted
                                 )
                             }
                         }
@@ -500,7 +508,8 @@ fun SwipeDismissibleRow(
     transaction: TransactionEntity,
     onDelete: () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHighlighted: Boolean = false
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -547,7 +556,8 @@ fun SwipeDismissibleRow(
         content = {
             TransactionRow(
                 transaction = transaction,
-                onClick = onClick
+                onClick = onClick,
+                isHighlighted = isHighlighted
             )
         },
         modifier = modifier

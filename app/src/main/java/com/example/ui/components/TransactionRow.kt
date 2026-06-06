@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,12 +42,27 @@ import com.example.utils.Formatters
 fun TransactionRow(
     transaction: TransactionEntity,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHighlighted: Boolean = false
 ) {
     val category = TransactionCategory.fromValue(transaction.category)
     val isCredit = transaction.type.lowercase() == "credit"
     val colorAccent = if (isCredit) CreditGreen else DebitRed
     val formattedAmount = Formatters.formatCurrency(transaction.amount, transaction.type, showSign = true)
+    
+    val containerColor = if (isHighlighted) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    
+    val cardBorder = if (isHighlighted) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    }
+    
+    val elevation = if (isHighlighted) 3.dp else 0.dp
     
     Card(
         modifier = modifier
@@ -54,9 +70,9 @@ fun TransactionRow(
             .padding(vertical = 4.dp, horizontal = 4.dp)
             .testTag("transaction_item_${transaction.id}"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFF3EDF7)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = cardBorder,
+        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
     ) {
         Row(
             modifier = Modifier
@@ -89,9 +105,9 @@ fun TransactionRow(
                     text = transaction.notes,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    color = Color(0xFF1D1B20)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 
                 Spacer(modifier = Modifier.padding(vertical = 1.dp))
@@ -100,7 +116,7 @@ fun TransactionRow(
                 val dateTimeText = "${Formatters.formatDate(transaction.timestamp)}, ${Formatters.formatTime(transaction.timestamp)}"
                 Text(
                     text = dateTimeText,
-                    color = Color(0xFF49454F),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Normal
                 )
@@ -126,6 +142,30 @@ fun TransactionRow(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF21005D)
+                        )
+                    }
+                }
+
+                if (isHighlighted) {
+                    Spacer(modifier = Modifier.padding(vertical = 2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Active selection indicator",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Selected Entry",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

@@ -34,5 +34,16 @@ data class ParsedEntry(
     val type: TransactionType,
     val category: TransactionCategory,
     val party: String?,
-    val notes: String
+    val notes: String,
+    
+    // Extracted Fields for Scan Bill Feature
+    val billDate: String? = null,
+    val invoiceNumber: String? = null,
+    val customerName: String? = null,
+    val mobileNumber: String? = null,
+    val productDetails: String? = null,
+    val quantity: String? = null,
+    val price: String? = null,
+    val gstTax: String? = null,
+    val localPhotoPath: String? = null
 )

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.Manifest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.heightIn
@@ -140,11 +142,13 @@ fun SmartEntryScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
+        val scrollState = androidx.compose.foundation.rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -161,7 +165,7 @@ fun SmartEntryScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .heightIn(min = 120.dp, max = 240.dp)
                     .clip(RoundedCornerShape(16.dp)),
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,

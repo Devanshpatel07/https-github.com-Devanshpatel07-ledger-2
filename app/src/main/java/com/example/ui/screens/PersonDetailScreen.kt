@@ -62,6 +62,8 @@ fun PersonDetailScreen(
     val context = LocalContext.current
     val allTransactions by viewModel.allTransactions.collectAsState()
     val allParties by viewModel.allParties.collectAsState()
+    val selectedTransactionId by viewModel.selectedTransactionId.collectAsState()
+    val editingTransactionId by viewModel.editingTransactionId.collectAsState()
     val cleanName = personName.trim()
 
     // Match explicit party profile
@@ -137,7 +139,7 @@ fun PersonDetailScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -146,180 +148,191 @@ fun PersonDetailScreen(
         ) {
             
             // Hero card showing net outstanding balance with contact
-            PersonBannerCard(
-                name = cleanName,
-                netBalance = netBalance,
-                totalIn = totalIn,
-                totalOut = totalOut
-            )
+            item {
+                PersonBannerCard(
+                    name = cleanName,
+                    netBalance = netBalance,
+                    totalIn = totalIn,
+                    totalOut = totalOut
+                )
+            }
 
             // Dynamic Party Details block (phone, location markers)
-            if (partyProfile != null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = ItemBg),
-                    border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f))
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("PARTY CONTACT INFO & PROFILE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Purple40)
-                        
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Call, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = if (partyProfile.mobileNumber.isNotBlank()) partyProfile.mobileNumber else "No Phone Registered",
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (partyProfile.mobileNumber.isNotBlank()) {
-                                TextButton(onClick = {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${partyProfile.mobileNumber}"))
-                                    context.startActivity(intent)
-                                }) {
-                                    Text("CALL", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Map, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = if (partyProfile.address.isNotBlank()) partyProfile.address else "No Address Registered",
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (partyProfile.address.isNotBlank()) {
-                                TextButton(onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(partyProfile.address)}"))
-                                    context.startActivity(intent)
-                                }) {
-                                    Text("MAP", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-
-                        if (partyProfile.notes.isNotBlank()) {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Default.Info, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+            item {
+                if (partyProfile != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = ItemBg),
+                        border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("PARTY CONTACT INFO & PROFILE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Purple40)
+                            
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Call, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text("Profile Notes", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
-                                    Text(partyProfile.notes, fontSize = 12.sp, color = Color.DarkGray)
+                                Text(
+                                    text = if (partyProfile.mobileNumber.isNotBlank()) partyProfile.mobileNumber else "No Phone Registered",
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (partyProfile.mobileNumber.isNotBlank()) {
+                                    TextButton(onClick = {
+                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${partyProfile.mobileNumber}"))
+                                        context.startActivity(intent)
+                                    }) {
+                                        Text("CALL", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Map, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = if (partyProfile.address.isNotBlank()) partyProfile.address else "No Address Registered",
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (partyProfile.address.isNotBlank()) {
+                                    TextButton(onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(partyProfile.address)}"))
+                                        context.startActivity(intent)
+                                    }) {
+                                        Text("MAP", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            if (partyProfile.notes.isNotBlank()) {
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.Info, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text("Profile Notes", fontSize = 10.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
+                                        Text(partyProfile.notes, fontSize = 12.sp, color = Color.DarkGray)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            } else {
-                OutlinedCard(
-                    modifier = Modifier.clickable { 
-                        isEditPartyMode = false
-                        showPartyDialog = true 
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                } else {
+                    OutlinedCard(
+                        modifier = Modifier.clickable { 
+                            isEditPartyMode = false
+                            showPartyDialog = true 
+                        },
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Default.PersonOutline, contentDescription = null, tint = Purple40)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("No dynamic profile for this party", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("Click here to add phone number, address details, and custom ledger notes.", fontSize = 11.sp, color = Color.Gray)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.PersonOutline, contentDescription = null, tint = Purple40)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("No dynamic profile for this party", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Click here to add phone number, address details, and custom ledger notes.", fontSize = 11.sp, color = Color.Gray)
+                            }
                         }
                     }
                 }
             }
 
             // Action Button bar for Settle and Add Entry
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Quick Settle Balance Button
-                OutlinedButton(
-                    onClick = { showSettleDialog = true },
-                    enabled = netBalance != 0.0,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Purple40,
-                        disabledContentColor = Color(0xFF49454F).copy(alpha = 0.5f)
-                    ),
-                    border = BorderStroke(1.dp, if (netBalance != 0.0) Purple40 else Color(0xFFCAC4D0)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("settle_person_button")
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(TranslationManager.string("quick_settle"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+                    // Quick Settle Balance Button
+                    OutlinedButton(
+                        onClick = { showSettleDialog = true },
+                        enabled = netBalance != 0.0,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Purple40,
+                            disabledContentColor = Color(0xFF49454F).copy(alpha = 0.5f)
+                        ),
+                        border = BorderStroke(1.dp, if (netBalance != 0.0) Purple40 else Color(0xFFCAC4D0)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("settle_person_button")
+                    ) {
+                        Icon(imageVector = Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(TranslationManager.string("quick_settle"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
 
-                // Add Entry directly
-                Button(
-                    onClick = {
-                        viewModel.clearSmartEntry()
-                        viewModel.updateParsedParty(cleanName)
-                        viewModel.onSmartEntryTextChange("")
-                        onNavigateToSmartEntry()
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple40),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("add_item_for_person_button")
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(TranslationManager.string("smart_entry"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    // Add Entry directly
+                    Button(
+                        onClick = {
+                            viewModel.clearSmartEntry()
+                            viewModel.updateParsedParty(cleanName)
+                            viewModel.onSmartEntryTextChange("")
+                            onNavigateToSmartEntry()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("add_item_for_person_button")
+                    ) {
+                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(TranslationManager.string("smart_entry"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
 
-            // Chronological Ledger list
-            Text(
-                text = "LEDGER ENTRIES RECORD HIGHLIGHTS",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF49454F),
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-            )
+            // Chronological Ledger list Header
+            item {
+                Text(
+                    text = "LEDGER ENTRIES RECORD HIGHLIGHTS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF49454F),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                )
+            }
 
             if (personTransactions.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = Color(0xFFCAC4D0), modifier = Modifier.size(48.dp))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("No entries recorded yet", color = Color(0xFF49454F), fontWeight = FontWeight.Medium)
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = Color(0xFFCAC4D0), modifier = Modifier.size(48.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text("No entries recorded yet", color = Color(0xFF49454F), fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(personTransactions, key = { it.id }) { tx ->
-                        TransactionRow(
-                            transaction = tx,
-                            onClick = { onNavigateToDetail(tx.id) }
-                        )
-                    }
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                items(personTransactions, key = { it.id }) { tx ->
+                    val isHighlighted = tx.id == selectedTransactionId || tx.id == editingTransactionId
+                    TransactionRow(
+                        transaction = tx,
+                        onClick = {
+                            viewModel.selectTransaction(tx.id)
+                            onNavigateToDetail(tx.id)
+                        },
+                        isHighlighted = isHighlighted
+                    )
                 }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
     }

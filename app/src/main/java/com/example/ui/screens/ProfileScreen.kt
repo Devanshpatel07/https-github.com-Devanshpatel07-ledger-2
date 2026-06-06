@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ItemBg
 import com.example.ui.theme.Purple40
+import com.example.ui.theme.AppTextDark
+import com.example.ui.theme.BorderColor
 import com.example.ui.viewmodel.TransactionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,11 +104,13 @@ fun ProfileScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
+        val scrollState = androidx.compose.foundation.rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -204,28 +210,28 @@ fun ProfileScreen(
                         text = currentUser!!.name,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1D1B20)
+                        color = AppTextDark
                     )
                     
                     Text(
                         text = "@" + currentUser!!.username,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF49454F)
+                        color = AppTextDark.copy(alpha = 0.8f)
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
+                    HorizontalDivider(color = BorderColor.copy(alpha = 0.5f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Email, contentDescription = null, tint = Color.Gray)
+                        Icon(Icons.Default.Email, contentDescription = null, tint = AppTextDark.copy(alpha = 0.6f))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text("Email", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                            Text(currentUser!!.email, fontSize = 14.sp, color = Color(0xFF1D1B20))
+                            Text("Email", fontSize = 11.sp, color = AppTextDark.copy(alpha = 0.6f), fontWeight = FontWeight.Bold)
+                            Text(currentUser!!.email, fontSize = 14.sp, color = AppTextDark)
                         }
                     }
 
@@ -235,11 +241,11 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Phone, contentDescription = null, tint = Color.Gray)
+                        Icon(Icons.Default.Phone, contentDescription = null, tint = AppTextDark.copy(alpha = 0.6f))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text("Phone", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                            Text(currentUser!!.phone, fontSize = 14.sp, color = Color(0xFF1D1B20))
+                            Text("Phone", fontSize = 11.sp, color = AppTextDark.copy(alpha = 0.6f), fontWeight = FontWeight.Bold)
+                            Text(currentUser!!.phone, fontSize = 14.sp, color = AppTextDark)
                         }
                     }
 
@@ -249,16 +255,16 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = Color.Gray)
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = AppTextDark.copy(alpha = 0.6f))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text("Security Certificate", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
-                            Text("JWT Token Authenticated", fontSize = 14.sp, color = Color(0xFF1D1B20))
+                            Text("Security Certificate", fontSize = 11.sp, color = AppTextDark.copy(alpha = 0.6f), fontWeight = FontWeight.Bold)
+                            Text("JWT Token Authenticated", fontSize = 14.sp, color = AppTextDark)
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // Action buttons
                 if (!isEditMode) {
@@ -330,4 +336,4 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun borderStroke() = BorderStroke(1.dp, Color.LightGray)
+private fun borderStroke() = BorderStroke(1.dp, BorderColor)
