@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -77,6 +79,8 @@ fun BackupScreen(
     
     // Google Signin chooser simulation state inside backup screen
     var showGoogleAccountChooser by remember { mutableStateOf(false) }
+    var customLinkEmail by remember { mutableStateOf("") }
+    var customLinkName by remember { mutableStateOf("") }
     
     // Restore point confirmation state
     var selectedRestorePoint by remember { mutableStateOf<BackupRecord?>(null) }
@@ -130,23 +134,37 @@ fun BackupScreen(
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         val scrollState = rememberScrollState()
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             
             // -------------------------------------------------------------
             // SECTION 1: GOOGLE ACCOUNT INTEGRATION CARD
             // -------------------------------------------------------------
+            val isOAuthActive = currentUser != null
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                border = BorderStroke(1.dp, BorderColor)
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isOAuthActive) Color(0xFFEFF6FF) else MaterialTheme.colorScheme.surfaceVariant
+                ),
+                border = BorderStroke(
+                    1.5.dp,
+                    if (isOAuthActive) Color(0xFF3B82F6) else BorderColor
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -161,7 +179,7 @@ fun BackupScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF4285F4)),
+                                .background(if (isOAuthActive) Color(0xFF3B82F6) else Color(0xFF4285F4)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -174,10 +192,10 @@ fun BackupScreen(
                         
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Google Workspace Connection",
+                                text = if (isOAuthActive) "Google Workspace Connection (OAuth Active)" else "Google Workspace Connection",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AppTextDark
+                                color = if (isOAuthActive) Color(0xFF1E3A8A) else AppTextDark
                             )
                             
                             val statusLabel = if (currentUser != null) {
@@ -189,7 +207,7 @@ fun BackupScreen(
                             Text(
                                 text = statusLabel,
                                 fontSize = 12.sp,
-                                color = AppTextDark.copy(alpha = 0.7f),
+                                color = if (isOAuthActive) Color(0xFF2563EB) else AppTextDark.copy(alpha = 0.7f),
                                 modifier = Modifier.testTag("signed_in_google_email")
                             )
                         }
@@ -203,8 +221,44 @@ fun BackupScreen(
                             )
                         }
                     }
+
+                    if (isOAuthActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFFDBEAFE), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("🟢", fontSize = 10.sp)
+                                    Text(
+                                        text = "Secure Google Drive Sandbox: drive.appdata scope granted",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1E40AF)
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("🟢", fontSize = 10.sp)
+                                    Text(
+                                        text = "Real-time updates auto-replicated to Drive",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF1E40AF)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     
-                    HorizontalDivider(color = BorderColor.copy(alpha = 0.5f))
+                    HorizontalDivider(color = if (isOAuthActive) Color(0xFFBFDBFE) else BorderColor.copy(alpha = 0.5f))
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -297,81 +351,158 @@ fun BackupScreen(
                     }
 
                     if (isBackingUp || isRestoring) {
+                        val isOAuth = currentUser != null
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (isOAuth) Color(0xFFEFF6FF) else Color.Transparent, RoundedCornerShape(8.dp))
+                                .padding(if (isOAuth) 10.dp else 0.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            CircularProgressIndicator(color = Purple40, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(
+                                color = if (isOAuth) Color(0xFF3B82F6) else Purple40,
+                                modifier = Modifier.size(24.dp)
+                            )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = if (isBackingUp) "Executing encrypted stream upload..." else "Downloading cloud backup target...",
-                                color = Purple40,
+                                text = if (isBackingUp) {
+                                    if (isOAuth) "Authenticating & syncing to Google Drive appDataFolder..." else "Executing encrypted stream upload..."
+                                } else {
+                                    if (isOAuth) "Reestablishing secure OAuth session & importing backup..." else "Downloading cloud backup target..."
+                                },
+                                color = if (isOAuth) Color(0xFF1E3A8A) else Purple40,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                fontSize = 12.sp
                             )
                         }
                     } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    isRestoring = true
-                                    coroutineScope.launch {
-                                        val token = currentUser?.jwtToken
-                                        val success = BackupRestoreManager.restoreFromGoogleDrive(context, token)
-                                        isRestoring = false
-                                        if (success) {
-                                            viewModel.triggerAutoBackupIfNeeded(context)
-                                            Toast.makeText(context, "Cloud restore executed successfully!", Toast.LENGTH_LONG).show()
-                                            refreshBackupDashboard()
-                                        } else {
-                                            Toast.makeText(context, "No backup file found, or connection failed.", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Purple40),
-                                border = BorderStroke(1.5.dp, Purple40),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("restore_drive_button")
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val isNarrow = maxWidth < 400.dp
+                        if (isNarrow) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Restore", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                OutlinedButton(
+                                    onClick = {
+                                        isRestoring = true
+                                        coroutineScope.launch {
+                                            val token = currentUser?.jwtToken
+                                            val success = BackupRestoreManager.restoreFromGoogleDrive(context, token)
+                                            isRestoring = false
+                                            if (success) {
+                                                viewModel.triggerAutoBackupIfNeeded(context)
+                                                Toast.makeText(context, "Cloud restore executed successfully!", Toast.LENGTH_LONG).show()
+                                                refreshBackupDashboard()
+                                            } else {
+                                                Toast.makeText(context, "No backup file found, or connection failed.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Purple40),
+                                    border = BorderStroke(1.5.dp, Purple40),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("restore_drive_button")
+                                ) {
+                                    Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Restore", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                                
+                                Button(
+                                    onClick = {
+                                        isBackingUp = true
+                                        coroutineScope.launch {
+                                            val token = currentUser?.jwtToken
+                                            val success = BackupRestoreManager.uploadToGoogleDrive(context, token)
+                                            isBackingUp = false
+                                            if (success) {
+                                                Toast.makeText(context, "Manually uploaded backup to Google Drive!", Toast.LENGTH_SHORT).show()
+                                                refreshBackupDashboard()
+                                            } else {
+                                                Toast.makeText(context, "Backup failed. Verify Google token.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("backup_drive_button")
+                                ) {
+                                    Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Backup Now", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
-                            
-                            Button(
-                                onClick = {
-                                    isBackingUp = true
-                                    coroutineScope.launch {
-                                        val token = currentUser?.jwtToken
-                                        val success = BackupRestoreManager.uploadToGoogleDrive(context, token)
-                                        isBackingUp = false
-                                        if (success) {
-                                            Toast.makeText(context, "Manually uploaded backup to Google Drive!", Toast.LENGTH_SHORT).show()
-                                            refreshBackupDashboard()
-                                        } else {
-                                            Toast.makeText(context, "Backup failed. Verify Google token.", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Purple40),
-                                modifier = Modifier
-                                    .weight(1.2f)
-                                    .height(48.dp)
-                                    .testTag("backup_drive_button")
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Backup Now", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                OutlinedButton(
+                                    onClick = {
+                                        isRestoring = true
+                                        coroutineScope.launch {
+                                            val token = currentUser?.jwtToken
+                                            val success = BackupRestoreManager.restoreFromGoogleDrive(context, token)
+                                            isRestoring = false
+                                            if (success) {
+                                                viewModel.triggerAutoBackupIfNeeded(context)
+                                                Toast.makeText(context, "Cloud restore executed successfully!", Toast.LENGTH_LONG).show()
+                                                refreshBackupDashboard()
+                                            } else {
+                                                Toast.makeText(context, "No backup file found, or connection failed.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Purple40),
+                                    border = BorderStroke(1.5.dp, Purple40),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("restore_drive_button")
+                                ) {
+                                    Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Restore", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                                
+                                Button(
+                                    onClick = {
+                                        isBackingUp = true
+                                        coroutineScope.launch {
+                                            val token = currentUser?.jwtToken
+                                            val success = BackupRestoreManager.uploadToGoogleDrive(context, token)
+                                            isBackingUp = false
+                                            if (success) {
+                                                Toast.makeText(context, "Manually uploaded backup to Google Drive!", Toast.LENGTH_SHORT).show()
+                                                refreshBackupDashboard()
+                                            } else {
+                                                Toast.makeText(context, "Backup failed. Verify Google token.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                                    modifier = Modifier
+                                        .weight(1.2f)
+                                        .height(48.dp)
+                                        .testTag("backup_drive_button")
+                                ) {
+                                    Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Backup Now", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -484,162 +615,9 @@ fun BackupScreen(
                     }
                 }
             }
-
-            // -------------------------------------------------------------
-            // SECTION 4: EMAIL BACKUP EXPORT SYSTEM
-            // -------------------------------------------------------------
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                border = BorderStroke(1.dp, BorderColor)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Email,
-                            contentDescription = null,
-                            tint = Purple40,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Text(
-                            text = "Email Backup & Export",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppTextDark
-                        )
-                    }
-
-                    Text(
-                        text = "Build a local data backup file (JSON, CSV statement, or compressed ZIP) and draft an email attaching the file securely.",
-                        fontSize = 11.sp,
-                        color = AppTextDark.copy(alpha = 0.65f),
-                        lineHeight = 15.sp
-                    )
-
-                    HorizontalDivider(color = BorderColor.copy(alpha = 0.5f))
-                    
-                    Text(
-                        text = "Select Export File Format:",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppTextDark
-                    )
-
-                    val formats = listOf("JSON", "CSV", "ZIP")
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        formats.forEach { fmt ->
-                            val isSelected = selectedEmailFormat == fmt
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) Purple40 else ItemBg)
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) Purple40 else BorderColor,
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                    .clickable { selectedEmailFormat = fmt }
-                                    .padding(vertical = 10.dp)
-                                    .testTag("email_format_option_$fmt"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = fmt,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White else AppTextDark.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            coroutineScope.launch {
-                                try {
-                                    val jsonData = BackupRestoreManager.exportLedgerToJson(context)
-                                    val fileToWrite: File
-                                    val mimeType: String
-                                    
-                                    when (selectedEmailFormat) {
-                                        "CSV" -> {
-                                            val csvData = BackupRestoreManager.exportLedgerToCsv(context)
-                                            fileToWrite = File(context.cacheDir, "khata_ledger_backup.csv")
-                                            fileToWrite.writeText(csvData)
-                                            mimeType = "text/csv"
-                                            BackupRestoreManager.saveBackupToHistory(context, "Email Export (CSV)", csvData, "CSV", 12)
-                                        }
-                                        "ZIP" -> {
-                                            fileToWrite = BackupRestoreManager.createZipFile(context, jsonData, "khata_ledger_backup.json")
-                                            mimeType = "application/zip"
-                                            BackupRestoreManager.saveBackupToHistory(context, "Email Export (ZIP)", jsonData, "ZIP", 12)
-                                        }
-                                        else -> { // JSON
-                                            fileToWrite = File(context.cacheDir, "khata_ledger_backup.json")
-                                            fileToWrite.writeText(jsonData)
-                                            mimeType = "application/json"
-                                            BackupRestoreManager.saveBackupToHistory(context, "Email Export (JSON)", jsonData, "JSON", 12)
-                                        }
-                                    }
-                                    
-                                    val fileUri = androidx.core.content.FileProvider.getUriForFile(
-                                        context,
-                                        "com.example.fileprovider",
-                                        fileToWrite
-                                    )
-                                    
-                                    val emailIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                        type = mimeType
-                                        putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(currentUser?.email ?: ""))
-                                        putExtra(android.content.Intent.EXTRA_SUBJECT, "Secure Financial Ledger Backup - Khata")
-                                        putExtra(
-                                            android.content.Intent.EXTRA_TEXT,
-                                            "Hello,\n\nPlease find attached the exported financial ledger data containing transactions and customer directories in $selectedEmailFormat format.\n\nKeep this file highly confidential as it can be re-imported into the Khata Ledger application at any time to recover database integrity.\n\nBest regards,\nKhata Backup System"
-                                        )
-                                        putExtra(android.content.Intent.EXTRA_STREAM, fileUri)
-                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    
-                                    context.startActivity(android.content.Intent.createChooser(emailIntent, "Send Draft Backup Email"))
-                                    refreshBackupDashboard()
-                                    Toast.makeText(context, "Email draft generated successfully!", Toast.LENGTH_SHORT).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Failed to compile export file.", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("email_backup_action")
-                    ) {
-                        Icon(imageVector = Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Draft Email Backup (${selectedEmailFormat})",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            // -------------------------------------------------------------
+                // -------------------------------------------------------------
             // SECTION 5: BACKUP HISTORY & SELECTION LIST
-            // -------------------------------------------------------------
+            // ------------------------------------------------------------------------
             Text(
                 text = "Backup Point History",
                 fontSize = 14.sp,
@@ -777,6 +755,7 @@ fun BackupScreen(
             }
         }
     }
+}
 
     // -------------------------------------------------------------
     // INTERACTIVE SUB-COMPONENTS/DIALOGS
@@ -803,18 +782,77 @@ fun BackupScreen(
                         fontWeight = FontWeight.Black
                     )
                     Text(
-                        text = "Choose Google Account",
-                        fontSize = 16.sp,
+                        text = "Link Google Account",
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
                 }
             },
             text = {
+                val dialogScrollState = rememberScrollState()
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(dialogScrollState)
                 ) {
+                    Text(
+                        text = "Link your own Google details to secure this workspace:",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+
+                    OutlinedTextField(
+                        value = customLinkEmail,
+                        onValueChange = { customLinkEmail = it },
+                        label = { Text("Google Email") },
+                        placeholder = { Text("e.g. user@gmail.com") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("google_custom_email_input")
+                    )
+
+                    OutlinedTextField(
+                        value = customLinkName,
+                        onValueChange = { customLinkName = it },
+                        label = { Text("Full Name") },
+                        placeholder = { Text("e.g. Dev Patel") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("google_custom_name_input")
+                    )
+
+                    Button(
+                        onClick = {
+                            if (customLinkEmail.isNotBlank() && customLinkName.isNotBlank()) {
+                                showGoogleAccountChooser = false
+                                viewModel.authenticateGoogleUser(customLinkEmail.trim(), customLinkName.trim(), "👤")
+                                Toast.makeText(context, "Linked Google Account: ${customLinkEmail.trim()}", Toast.LENGTH_SHORT).show()
+                                refreshBackupDashboard()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("submit_custom_google_link"),
+                        enabled = customLinkEmail.isNotBlank() && customLinkName.isNotBlank()
+                    ) {
+                        Text("Connect Account", fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+
+                    HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 4.dp))
+
+                    Text(
+                        text = "Or pick a quick demo profile:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray
+                    )
+
                     accounts.forEach { (name, email, avatar) ->
                         Card(
                             modifier = Modifier
@@ -831,9 +869,7 @@ fun BackupScreen(
                             border = BorderStroke(1.dp, BorderColor)
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
+                                modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
@@ -846,7 +882,6 @@ fun BackupScreen(
                                 ) {
                                     Text(text = avatar, fontSize = 20.sp)
                                 }
-                                
                                 Column {
                                     Text(
                                         text = name,

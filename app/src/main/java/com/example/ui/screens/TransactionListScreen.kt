@@ -557,7 +557,8 @@ fun SwipeDismissibleRow(
             TransactionRow(
                 transaction = transaction,
                 onClick = onClick,
-                isHighlighted = isHighlighted
+                isHighlighted = isHighlighted,
+                onDeleteClick = onDelete
             )
         },
         modifier = modifier

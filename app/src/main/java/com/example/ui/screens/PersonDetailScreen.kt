@@ -326,7 +326,11 @@ fun PersonDetailScreen(
                             viewModel.selectTransaction(tx.id)
                             onNavigateToDetail(tx.id)
                         },
-                        isHighlighted = isHighlighted
+                        isHighlighted = isHighlighted,
+                        onDeleteClick = {
+                            viewModel.deleteTransaction(tx)
+                            android.widget.Toast.makeText(context, "Transaction deleted successfully", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     )
                 }
             }
